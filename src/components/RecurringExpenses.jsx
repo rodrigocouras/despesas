@@ -52,7 +52,15 @@ function RecurringExpenses({ userId, categorias }) {
     const dia = Number(diaMes);
     const valorNumerico = Number(valor);
 
-    if (!descricao.trim() || !categoria || !Number.isFinite(valorNumerico) || valorNumerico <= 0) {
+    if (
+      !descricao.trim() ||
+      !categoria ||
+      !Number.isFinite(valorNumerico) ||
+      valorNumerico <= 0 ||
+      !Number.isInteger(dia) ||
+      dia < 1 ||
+      dia > 31
+    ) {
       setMensagem({
         tipo: "erro",
         texto: "Indica uma descrição, uma categoria e um valor superior a zero.",
@@ -63,17 +71,17 @@ function RecurringExpenses({ userId, categorias }) {
     setAGuardar(true);
     setMensagem({ tipo: "", texto: "" });
 
-    const novaRecorrencia = {
-      user_id: userId,
-      descricao: descricao.trim(),
-      valor: valorNumerico,
-      categoria,
-      dia_mes: dia,
-      proxima_execucao: proximaDataExecucao(dia),
-      ativo: true,
-    };
-
     try {
+      const novaRecorrencia = {
+        user_id: userId,
+        descricao: descricao.trim(),
+        valor: valorNumerico,
+        categoria,
+        dia_mes: dia,
+        proxima_execucao: proximaDataExecucao(dia),
+        ativo: true,
+      };
+
       const { data, error } = await supabase
         .from("despesas_recorrentes")
         .insert(novaRecorrencia)

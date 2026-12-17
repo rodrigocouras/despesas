@@ -131,7 +131,11 @@ function App() {
 
     if (!confirmar) return;
 
-    const { error } = await supabase.from("despesas").delete().eq("id", id);
+    const { error } = await supabase
+      .from("despesas")
+      .delete()
+      .eq("id", id)
+      .eq("user_id", session.user.id);
 
     if (error) {
       console.error("Erro ao eliminar despesa:", error);
