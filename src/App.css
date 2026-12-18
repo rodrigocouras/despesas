@@ -13,6 +13,8 @@
   --primary-soft: rgba(17, 24, 39, 0.08);
   --shadow-soft: 0 10px 30px rgba(15, 23, 42, 0.06);
   --shadow-card: 0 20px 45px rgba(15, 23, 42, 0.08);
+  --font-interface: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
 }
 
 * {
@@ -27,12 +29,7 @@ body {
   margin: 0;
   background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
   color: var(--text);
-  font-family:
-    Inter,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
+  font-family: var(--font-interface);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -40,6 +37,14 @@ button,
 input,
 select {
   font-family: inherit;
+}
+
+h1,
+h2,
+h3,
+.dashboard-header h1 {
+  font-family: var(--font-display);
+  letter-spacing: -0.035em;
 }
 
 button {
@@ -1551,6 +1556,28 @@ button {
   border-radius: 18px;
   background: var(--panel);
   box-shadow: 0 24px 70px rgba(15, 23, 42, 0.24);
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent) var(--panel-soft);
+}
+
+.expense-modal::-webkit-scrollbar {
+  width: 10px;
+}
+
+.expense-modal::-webkit-scrollbar-track {
+  margin-block: 12px;
+  border-radius: 999px;
+  background: var(--panel-soft);
+}
+
+.expense-modal::-webkit-scrollbar-thumb {
+  border: 2px solid var(--panel);
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.expense-modal::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-hover);
 }
 
 .expense-modal .card-heading {
@@ -1574,10 +1601,46 @@ button {
   height: 38px;
   border: 0;
   border-radius: 50%;
-  background: rgba(100, 116, 139, 0.12);
-  color: inherit;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
   font-size: 25px;
   cursor: pointer;
+  transition: background .2s ease, color .2s ease, transform .2s ease;
+}
+
+.expense-modal-close:hover {
+  background: var(--accent-gradient);
+  color: var(--accent-text);
+  transform: rotate(90deg);
+}
+
+.expense-modal-close:focus-visible,
+.edit-button:focus-visible {
+  outline: 3px solid var(--accent-border);
+  outline-offset: 2px;
+}
+
+.edit-button {
+  width: 31px;
+  height: 31px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--accent-border);
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 14px;
+  opacity: 1;
+  transition: background .2s ease, color .2s ease, transform .2s ease;
+}
+
+.edit-button:hover {
+  background: var(--accent-gradient);
+  color: var(--accent-text);
+  transform: translateY(-1px);
 }
 
 @media (max-width: 700px) {
