@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { supabase } from "../supabaseClient";
 
-function Login({ onRegister }) {
+function Login({ onRegister, onDemo }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -167,6 +167,10 @@ function Login({ onRegister }) {
           </button>
 
         </form>
+
+        <button type="button" className="auth-button demo-button" onClick={onDemo}>
+          Explorar demonstração <span className="button-arrow">→</span>
+        </button>
 
         {/* REGISTO */}
         <div className="auth-divider">

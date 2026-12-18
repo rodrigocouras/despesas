@@ -10,6 +10,8 @@ function Dashboard({
   userId,
   userEmail,
   userName,
+  demoMode = false,
+  onSairDemo,
   despesas,
   categorias,
   despesasFiltradas,
@@ -36,6 +38,7 @@ function Dashboard({
   const [categoriaEstatisticas, setCategoriaEstatisticas] = useState("Todas");
   const [categoriaOrcamento, setCategoriaOrcamento] = useState("Todas");
   const [abaDespesas, setAbaDespesas] = useState("diarias");
+  const [mostrarPopupDespesa, setMostrarPopupDespesa] = useState(false);
   const [menuMobileAberto, setMenuMobileAberto] = useState(false);
   const botaoMenuMobileRef = useRef(null);
   const botaoFecharMenuRef = useRef(null);
@@ -64,6 +67,11 @@ function Dashboard({
     let ativo = true;
 
     const carregarOrcamentos = async () => {
+      if (demoMode) {
+        setOrcamentos({ Mercado: "250", Transportes: "80", Contas: "150" });
+        setACarregarOrcamentos(false);
+        return;
+      }
       setACarregarOrcamentos(true);
       setMensagemOrcamentos("");
       setOrcamentos({});
@@ -98,9 +106,13 @@ function Dashboard({
     return () => {
       ativo = false;
     };
-  }, [userId, anoSelecionado, mesSelecionado]);
+  }, [userId, anoSelecionado, mesSelecionado, demoMode]);
 
   const terminarSessao = async () => {
+    if (demoMode) {
+      onSairDemo?.();
+      return;
+    }
     await supabase.auth.signOut();
   };
 
@@ -432,6 +444,7 @@ function Dashboard({
   const orcamentosEmDestaque = orcamentosAtivos.slice(0, 4);
   const guardarOrcamentos = async (event) => {
     event.preventDefault();
+    if (demoMode) return;
     setAGuardarOrcamentos(true);
     setMensagemOrcamentos("");
 
@@ -501,6 +514,9 @@ function Dashboard({
   };
 
   const renderConteudo = () => {
+    if (demoMode && paginaAtiva === "definicoes") {
+      return <section className="dashboard-card"><h2>Modo de demonstração</h2><p>As definições da conta estão disponíveis apenas após iniciar sessão.</p></section>;
+    }
     if (paginaAtiva === "definicoes") {
       return (
         <div className="settings-grid">
@@ -799,16 +815,13 @@ function Dashboard({
           <section className="dashboard-card expense-form-section" id="expense-form">
             <div className="card-heading">
               <div>
-                <h2>Adicionar despesa</h2>
-                <p>Regista uma nova despesa.</p>
+                <h2>Registar uma despesa</h2>
+                <p>Adiciona uma despesa ao teu registo.</p>
               </div>
+              <button type="button" className="add-expense-button" onClick={() => setMostrarPopupDespesa(true)}>
+                + Adicionar despesa
+              </button>
             </div>
-
-            <ExpenseForm
-              key={userId}
-              userId={userId}
-              onAddExpense={adicionarDespesa}
-            />
           </section>
 
           <section className="dashboard-card" id="despesas">
@@ -1057,83 +1070,6 @@ function Dashboard({
             <RecurringExpenses userId={userId} categorias={categorias} />
           )}
           </div>
-        </>
-      );
-    }
-
-    if (paginaAtiva === "categorias") {
-      return (
-        <>
-          <section className="dashboard-card" id="categorias">
-            <div className="card-heading">
-              <div>
-                <h2>Categorias</h2>
-                <p>Filtra as tuas despesas por categoria.</p>
-              </div>
-
-              <strong>{formatCurrency(totalCategoria)}</strong>
-            </div>
-
-            <div className="categories">
-              {categorias.map((categoria) => (
-                <button
-                  key={categoria.nome}
-                  className={
-                    categoriaAtiva === categoria.nome ? "category active" : "category"
-                  }
-                  onClick={() => setCategoriaAtiva(categoria.nome)}
-                >
-                  <span>{categoria.icone}</span>
-                  {categoria.nome}
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <section className="dashboard-card">
-            <div className="card-heading">
-              <div>
-                <h2>Distribuição por categoria</h2>
-                <p>Onde estás a gastar mais.</p>
-              </div>
-            </div>
-
-            <div className="category-bars">
-              {Object.entries(gastosPorCategoria)
-                .sort((a, b) => b[1] - a[1])
-                .map(([categoria, valor]) => {
-                  const percentagem =
-                    totalCategoria > 0 ? (valor / totalCategoria) * 100 : 0;
-
-                  const categoriaInfo = categorias.find((item) => item.nome === categoria);
-
-                  return (
-                    <div className="category-bar-item" key={categoria}>
-                      <div className="bar-info">
-                        <span>
-                          {categoriaInfo?.icone || "📦"} {categoria}
-                        </span>
-
-                        <strong>{formatCurrency(valor)}</strong>
-                      </div>
-
-                      <div className="bar">
-                        <div
-                          className="bar-fill"
-                          style={{ width: `${percentagem}%` }}
-                        />
-                      </div>
-
-                      <small>{percentagem.toFixed(0)}%</small>
-                    </div>
-                  );
-                })}
-
-              {Object.keys(gastosPorCategoria).length === 0 && (
-                <div className="empty">Ainda não existem despesas neste período.</div>
-              )}
-            </div>
-          </section>
         </>
       );
     }
@@ -1455,7 +1391,7 @@ function Dashboard({
                               inputMode="decimal"
                               placeholder="0,00"
                               value={orcamentos[categoria.nome] ?? ""}
-                              disabled={aGuardarOrcamentos}
+                              disabled={aGuardarOrcamentos || demoMode}
                               onChange={(event) => {
                                 setOrcamentos((atuais) => ({
                                   ...atuais,
@@ -1492,7 +1428,7 @@ function Dashboard({
                 <button
                   type="submit"
                   className="add-expense-button"
-                  disabled={aCarregarOrcamentos || aGuardarOrcamentos}
+                  disabled={aCarregarOrcamentos || aGuardarOrcamentos || demoMode}
                 >
                   {aGuardarOrcamentos
                     ? "A guardar..."
@@ -1559,46 +1495,6 @@ function Dashboard({
           </div>
         </section>
 
-        <section className="dashboard-card filters-card">
-          <div className="filters-title">
-            <div>
-              <h2>Período</h2>
-              <p>Escolhe o período que queres consultar.</p>
-            </div>
-          </div>
-
-          <div className="dashboard-filters">
-            <div className="filter">
-              <label>Ano</label>
-
-              <Select
-                value={anoSelecionado}
-                onChange={(event) => setAnoSelecionado(Number(event.target.value))}
-              >
-                {anosDisponiveis.map((ano) => (
-                  <option key={ano} value={ano}>
-                    📅 {ano}
-                  </option>
-                ))}
-              </Select>
-            </div>
-
-            <div className="filter">
-              <label>Mês</label>
-
-              <Select
-                value={mesSelecionado}
-                onChange={(event) => setMesSelecionado(Number(event.target.value))}
-              >
-                {meses.map((mes, index) => (
-                  <option key={mes} value={index}>
-                    {iconesEstacao[index]} {mes}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          </div>
-        </section>
       </>
     );
   };
@@ -1690,15 +1586,6 @@ function Dashboard({
             Orçamentos
           </a>
 
-          <button
-            type="button"
-            className={`nav-item ${paginaAtiva === "categorias" ? "active" : ""}`}
-            aria-current={paginaAtiva === "categorias" ? "page" : undefined}
-            onClick={() => navegarNoMenu("categorias")}
-          >
-            <span aria-hidden="true">▦</span>
-            Categorias
-          </button>
         </nav>
 
         <div className="sidebar-bottom">
@@ -1711,7 +1598,7 @@ function Dashboard({
               <small>{userEmail}</small>
             </span>
           </div>
-          <button
+          {!demoMode && <button
             type="button"
             className={`nav-item ${paginaAtiva === "definicoes" ? "active" : ""}`}
             onClick={() => navegarNoMenu("definicoes")}
@@ -1719,7 +1606,7 @@ function Dashboard({
           >
             <span aria-hidden="true">⚙</span>
             Definições
-          </button>
+          </button>}
 
           <button
             type="button"
@@ -1759,11 +1646,7 @@ function Dashboard({
                 className="add-expense-button"
                 onClick={() => {
                   setPaginaAtiva("despesas");
-                  window.setTimeout(() => {
-                    document.getElementById("expense-form")?.scrollIntoView({
-                      behavior: "smooth",
-                    });
-                  }, 50);
+                  setMostrarPopupDespesa(true);
                 }}
               >
                 + Adicionar despesa
@@ -1896,6 +1779,31 @@ function Dashboard({
         )}
 
         {renderConteudo()}
+
+        {mostrarPopupDespesa && (
+          <div className="expense-modal-backdrop" onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setMostrarPopupDespesa(false);
+          }}>
+            <section className="expense-modal" role="dialog" aria-modal="true" aria-labelledby="expense-modal-title">
+              <div className="card-heading">
+                <div>
+                  <h2 id="expense-modal-title">Adicionar despesa</h2>
+                  <p>Preenche os dados da despesa.</p>
+                </div>
+                <button type="button" className="expense-modal-close" aria-label="Fechar" onClick={() => setMostrarPopupDespesa(false)}>×</button>
+              </div>
+              <ExpenseForm
+                key={userId}
+                userId={userId}
+                onAddExpense={(despesa) => {
+                  adicionarDespesa(despesa);
+                  setMostrarPopupDespesa(false);
+                }}
+                demoMode={demoMode}
+              />
+            </section>
+          </div>
+        )}
       </main>
     </div>
   );

@@ -36,7 +36,7 @@ const obterCategoriasRecentes = (userId) => {
   }
 };
 
-function ExpenseForm({ userId, onAddExpense }) {
+function ExpenseForm({ userId, onAddExpense, demoMode = false }) {
   const [descricao, setDescricao] = useState("");
   const [valor, setValor] = useState("");
   const [categoria, setCategoria] = useState(
@@ -83,6 +83,20 @@ function ExpenseForm({ userId, onAddExpense }) {
     setAGuardar(true);
 
     try {
+      if (demoMode) {
+        onAddExpense({
+          descricao: descricaoLimpa,
+          valor: valorNumerico,
+          categoria,
+          created_at: dataComHoraLocal.toISOString(),
+        });
+        setDescricao("");
+        setValor("");
+        setDataDespesa(obterDataLocal());
+        setMensagem({ tipo: "sucesso", texto: "Despesa adicionada à demonstração." });
+        return;
+      }
+
       const {
         data: { user },
         error: userError,

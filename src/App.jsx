@@ -12,7 +12,6 @@ const paginasDisponiveis = [
   "resumo",
   "despesas",
   "estatisticas",
-  "categorias",
   "orcamentos",
   "definicoes",
 ];
@@ -37,6 +36,7 @@ function App() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [categoriaAtiva, setCategoriaAtiva] = useState("Todas");
   const [session, setSession] = useState(null);
+  const [modoDemo, setModoDemo] = useState(false);
   const [mostrarRegisto, setMostrarRegisto] = useState(false);
   const [aRedefinirPassword, setARedefinirPassword] = useState(false);
   const [temaEscuro, setTemaEscuro] = useState(obterTemaGuardado);
@@ -97,6 +97,7 @@ function App() {
   };
 
   useEffect(() => {
+    if (modoDemo) return;
     if (!session) return;
 
     const carregarDespesas = async () => {
@@ -115,9 +116,35 @@ function App() {
     };
 
     carregarDespesas();
-  }, [session, refreshKey]);
+  }, [session, refreshKey, modoDemo]);
+
+  const entrarNaDemonstracao = () => {
+    const agora = new Date();
+    const data = (dia) => new Date(agora.getFullYear(), agora.getMonth(), dia, 12).toISOString();
+    setDespesas([
+      { id: "demo-1", descricao: "Renda", valor: 850, categoria: "Habitação", created_at: data(2) },
+      { id: "demo-2", descricao: "Compras de supermercado", valor: 64.35, categoria: "Mercado", created_at: data(6) },
+      { id: "demo-3", descricao: "Passe mensal", valor: 40, categoria: "Transportes", created_at: data(9) },
+      { id: "demo-4", descricao: "Eletricidade", valor: 52.8, categoria: "Contas", created_at: data(12) },
+      { id: "demo-5", descricao: "Jantar fora", valor: 28.5, categoria: "Jantares", created_at: data(15) },
+      { id: "demo-6", descricao: "Farmácia", valor: 12.9, categoria: "Saúde", created_at: data(18) },
+    ]);
+    setMesSelecionado(agora.getMonth());
+    setAnoSelecionado(agora.getFullYear());
+    setModoDemo(true);
+  };
 
   const adicionarDespesa = (despesa) => {
+    if (modoDemo) {
+      setDespesas((atuais) => [
+        { ...despesa, id: `demo-${Date.now()}` },
+        ...atuais,
+      ]);
+      const dataDespesa = new Date(despesa.created_at);
+      setMesSelecionado(dataDespesa.getMonth());
+      setAnoSelecionado(dataDespesa.getFullYear());
+      return;
+    }
     const dataDespesa = new Date(despesa.created_at);
     setMesSelecionado(dataDespesa.getMonth());
     setAnoSelecionado(dataDespesa.getFullYear());
@@ -254,10 +281,25 @@ function App() {
   }
 
   if (!session) {
+    if (modoDemo) {
+      return <Dashboard
+        userId="demo" userEmail="Demonstração" userName="Visitante" demoMode
+        despesas={despesas} despesasFiltradas={despesasFiltradas} despesasDoPeriodo={despesasDoPeriodo}
+        total={total} totalCategoria={totalCategoria} categoriaAtiva={categoriaAtiva}
+        setCategoriaAtiva={setCategoriaAtiva} categorias={categorias} meses={meses}
+        mesSelecionado={mesSelecionado} setMesSelecionado={setMesSelecionado}
+        anoSelecionado={anoSelecionado} setAnoSelecionado={setAnoSelecionado}
+        anosDisponiveis={anosDisponiveis} adicionarDespesa={() => {}}
+        eliminarDespesa={() => {}} atualizarDespesa={() => {}}
+        temaEscuro={temaEscuro} setTemaEscuro={setTemaEscuro} resumoMensal={resumoMensal}
+        paginaAtiva={paginaAtiva} setPaginaAtiva={navegarParaPagina}
+        onSairDemo={() => { setModoDemo(false); setDespesas([]); }}
+      />;
+    }
     return mostrarRegisto ? (
       <Register onLogin={() => setMostrarRegisto(false)} />
     ) : (
-      <Login onRegister={() => setMostrarRegisto(true)} />
+      <Login onRegister={() => setMostrarRegisto(true)} onDemo={entrarNaDemonstracao} />
     );
   }
 
@@ -266,6 +308,7 @@ function App() {
       userId={session.user.id}
       userEmail={session.user.email || ""}
       userName={session.user.user_metadata?.full_name || ""}
+      demoMode={false}
       despesas={despesas}
       despesasFiltradas={despesasFiltradas}
       despesasDoPeriodo={despesasDoPeriodo}
