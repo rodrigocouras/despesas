@@ -5,9 +5,11 @@ function Select({ id, value, onChange, children, required, disabled, className =
   const listboxId = `${id || generatedId}-options`;
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
+  const typeaheadRef = useRef({ text: "", timeout: null });
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [openAbove, setOpenAbove] = useState(false);
+  const [typeaheadQuery, setTypeaheadQuery] = useState("");
   const options = Children.toArray(children)
     .filter((child) => isValidElement(child) && child.type === "option")
     .map((option, index) => ({
@@ -48,10 +50,51 @@ function Select({ id, value, onChange, children, required, disabled, className =
     if (option.disabled) return;
     onChange?.({ target: { value: option.value } });
     setOpen(false);
+    setTypeaheadQuery("");
+    typeaheadRef.current.text = "";
+    window.clearTimeout(typeaheadRef.current.timeout);
     triggerRef.current?.focus();
   };
 
   const handleKeyDown = (event) => {
+    if (
+      event.key.length === 1 &&
+      /^[\p{L}\p{N}]$/u.test(event.key) &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey
+    ) {
+      const state = typeaheadRef.current;
+      window.clearTimeout(state.timeout);
+      const texto = `${state.text}${event.key}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-PT");
+      typeaheadRef.current = {
+        text: texto,
+        timeout: window.setTimeout(() => {
+          typeaheadRef.current.text = "";
+          setTypeaheadQuery("");
+        }, 2000),
+      };
+      setTypeaheadQuery(texto);
+
+      const inicio = open ? activeIndex + 1 : 0;
+      const indices = options.map((_, index) => (inicio + index) % options.length);
+      const encontrado = indices.find((index) => {
+        const option = options[index];
+        const procura = `${option.value} ${option.key}`
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLocaleLowerCase("pt-PT");
+        return !option.disabled && procura.includes(texto);
+      });
+
+      if (encontrado !== undefined) {
+        event.preventDefault();
+        if (open) setActiveIndex(encontrado);
+        else abrir(encontrado);
+      }
+      return;
+    }
+
     const firstEnabled = options.findIndex((option) => !option.disabled);
     let lastEnabled = -1;
     for (let index = options.length - 1; index >= 0; index -= 1) {
@@ -82,6 +125,9 @@ function Select({ id, value, onChange, children, required, disabled, className =
     if (event.key === "Escape" && open) {
       event.preventDefault();
       setOpen(false);
+      setTypeaheadQuery("");
+      typeaheadRef.current.text = "";
+      window.clearTimeout(typeaheadRef.current.timeout);
       return;
     }
 
@@ -129,7 +175,19 @@ function Select({ id, value, onChange, children, required, disabled, className =
         aria-activedescendant={open && options[activeIndex] ? optionId(activeIndex) : undefined}
         aria-required={required || undefined}
         disabled={disabled}
-        onClick={() => (open ? setOpen(false) : abrir())}
+        onClick={() => {
+          if (open) {
+            setOpen(false);
+            setTypeaheadQuery("");
+            typeaheadRef.current.text = "";
+            window.clearTimeout(typeaheadRef.current.timeout);
+          } else {
+            setTypeaheadQuery("");
+            typeaheadRef.current.text = "";
+            window.clearTimeout(typeaheadRef.current.timeout);
+            abrir();
+          }
+        }}
         onKeyDown={handleKeyDown}
       >
         <span className={`app-select-value ${selectedOption ? "" : "is-placeholder"}`}>
@@ -145,7 +203,17 @@ function Select({ id, value, onChange, children, required, disabled, className =
           role="listbox"
           aria-labelledby={id || generatedId}
         >
-          {options.map((option, index) => (
+          {options
+            .map((option, index) => ({ option, index }))
+            .filter(({ option }) => {
+              if (!typeaheadQuery) return true;
+              const procura = `${option.value} ${option.key}`
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toLocaleLowerCase("pt-PT");
+              return procura.includes(typeaheadQuery);
+            })
+            .map(({ option, index }) => (
             <div
               id={optionId(index)}
               key={option.key}
@@ -165,7 +233,7 @@ function Select({ id, value, onChange, children, required, disabled, className =
               <span className="app-select-option-label">{option.label}</span>
               {index === selectedIndex && <span className="app-select-check" aria-hidden="true">✓</span>}
             </div>
-          ))}
+            ))}
         </div>
       )}
     </div>

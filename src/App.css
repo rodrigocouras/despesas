@@ -1580,6 +1580,31 @@ button {
   background: var(--accent-hover);
 }
 
+.app-select-popover {
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent) var(--panel-soft);
+}
+
+.app-select-popover::-webkit-scrollbar {
+  width: 10px;
+}
+
+.app-select-popover::-webkit-scrollbar-track {
+  margin-block: 8px;
+  border-radius: 999px;
+  background: var(--panel-soft);
+}
+
+.app-select-popover::-webkit-scrollbar-thumb {
+  border: 2px solid var(--panel);
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.app-select-popover::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-hover);
+}
+
 .expense-modal .card-heading {
   margin-bottom: 22px;
 }
